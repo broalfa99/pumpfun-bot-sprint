@@ -97,10 +97,10 @@ export interface Params {
 // preferring flat regions of the grid over its single best cell.
 export const DEFAULT_PARAMS: Params = {
   highWindow: 400,
-  pullbackMin: 0.4,
+  pullbackMin: 0.35,
   pullbackMax: 0.55,
   bounceMin: 0.04,
-  minAge: 800,
+  minAge: 600,
   minRqSol: 3,
   maxRqSol: 80,
   flowTrades: 20,
@@ -169,6 +169,9 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
   const held = new Map<Pubkey, Held>();
   /** Probe round trips in flight, by mint: false while buying, true once selling. */
   const probes = new Map<Pubkey, boolean>();
+  /** Coins ever probed: a probe is one-shot per coin, so the pacer cannot
+   *  re-trade the same coin round trip after round trip and bleed fees. */
+  const probed = new Set<Pubkey>();
   /** The bot's own filled orders and the coins they were on (harness closes excluded). */
   let myFills = 0;
   const myCoins = new Set<Pubkey>();
@@ -399,7 +402,7 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
           let best: Pubkey | null = null;
           let bestRq = 0;
           for (const mint of traded) {
-            if (held.has(mint) || probes.has(mint) || pendingByMint.has(mint) || state.positions.has(mint)) continue;
+            if (held.has(mint) || probes.has(mint) || probed.has(mint) || pendingByMint.has(mint) || state.positions.has(mint)) continue;
             const curve = state.curves.get(mint);
             if (curve === undefined || curve.complete) continue;
             const rqSol = Number(curve.real_quote_reserves) / LAMPORTS;
@@ -416,6 +419,7 @@ export function createStrategy(p: Params = DEFAULT_PARAMS): Bot {
             if (amount >= p.minBuySol) {
               orders.push({ side: 'buy', mint: best, quote_lamports: BigInt(Math.floor(amount * LAMPORTS)), max_slippage_bps: p.buySlipBps });
               probes.set(best, false);
+              probed.add(best);
               held.set(best, { opened: now, invested: amount, lastValue: 0, peakValue: 0, probe: true });
               free -= amount + tx;
             }
