@@ -16,7 +16,7 @@ Most pump.fun curves spike, then retrace hard as early buyers take profit. Chasi
 
 ## Local grade (dev window)
 
-`grade-local --driver process`: **+0.144 SOL net PnL** (local sim; official grade to confirm), 118 fills over 41 coins, 59 round trips, max drawdown 1.3% — guardrails met.
+`grade-local --driver process`: **+0.123 SOL net PnL**, 118 fills over 40 coins, 59 round trips, win rate 20.3%, max drawdown 1.46% — guardrails met. Stress test (8 rebuilt copies of the dev window): median −0.18 SOL, all 8 negative — the dev score leans on 3 runner coins, so the final 6-hour window is a fresh lottery ticket, not a forecast.
 
 ## Run
 
